@@ -1,4 +1,5 @@
 import 'package:cricket_live/app/data/channel.dart';
+import 'package:cricket_live/app/data/channel_library.dart';
 import 'package:cricket_live/app/modules/home/home_controller.dart';
 import 'package:cricket_live/app/modules/home/home_view.dart';
 import 'package:cricket_live/app/modules/watch/watch_controller.dart';
@@ -23,14 +24,23 @@ const _channels = [
     url: 'https://example.com/geo.m3u8',
     group: 'Sports',
   ),
+  Channel(
+    name: 'City News',
+    url: 'https://example.com/news.m3u8',
+    group: 'News',
+  ),
 ];
 
-Future<WatchController> pumpHome(WidgetTester tester, Size size) async {
+Future<({WatchController watch, ChannelLibrary library})> pumpHome(
+  WidgetTester tester,
+  Size size,
+) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final watch = WatchController(autoLoad: false)
+  final library = Get.put<ChannelLibrary>(ChannelLibrary(memory: {}));
+  final watch = WatchController(autoLoad: false, library: library)
     ..channels.value = [..._channels]
     ..isLoading.value = false;
   Get.put<WatchController>(watch);
@@ -41,7 +51,7 @@ Future<WatchController> pumpHome(WidgetTester tester, Size size) async {
     GetMaterialApp(theme: AppTheme.dark, home: const HomeView()),
   );
   await tester.pump();
-  return watch;
+  return (watch: watch, library: library);
 }
 
 void main() {
@@ -63,7 +73,7 @@ void main() {
   }
 
   testWidgets('search filters the channel grid', (tester) async {
-    final watch = await pumpHome(tester, const Size(390, 844));
+    final (:watch, library: _) = await pumpHome(tester, const Size(390, 844));
     watch.onSearchChanged('willow');
     await tester.pump();
     expect(find.text('Willow Cricket'), findsOneWidget);
@@ -71,19 +81,73 @@ void main() {
   });
 
   testWidgets('empty search shows a friendly state', (tester) async {
-    final watch = await pumpHome(tester, const Size(390, 844));
+    final (:watch, library: _) = await pumpHome(tester, const Size(390, 844));
     watch.onSearchChanged('zzzz');
     await tester.pump();
     expect(find.text('No channel found'), findsOneWidget);
   });
 
   testWidgets('error state offers a retry', (tester) async {
-    final watch = await pumpHome(tester, const Size(390, 844));
+    final (:watch, library: _) = await pumpHome(tester, const Size(390, 844));
     watch
       ..channels.clear()
       ..hasError.value = true;
     await tester.pump();
     expect(find.text('Channels could not load'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('category chips filter by group and cricket', (tester) async {
+    final (:watch, library: _) = await pumpHome(tester, const Size(390, 844));
+    expect(watch.categories, ['All', 'Cricket', 'News', 'Sports']);
+
+    await tester.tap(find.text('News').first);
+    await tester.pump();
+    expect(find.text('City News'), findsOneWidget);
+    expect(find.text('PTV Sports'), findsNothing);
+
+    watch.selectCategory('Cricket');
+    await tester.pump();
+    expect(find.text('PTV Sports'), findsOneWidget);
+    expect(find.text('City News'), findsNothing);
+  });
+
+  testWidgets('recently watched row appears and clears', (tester) async {
+    final (:watch, :library) = await pumpHome(tester, const Size(390, 844));
+    expect(find.text('Recently watched'), findsNothing);
+
+    library.recordWatched(_channels.first);
+    await tester.pump();
+    expect(find.text('Recently watched'), findsOneWidget);
+
+    // The row hides while searching so results stay clean.
+    watch.onSearchChanged('geo');
+    await tester.pump();
+    expect(find.text('Recently watched'), findsNothing);
+    watch.onSearchChanged('');
+    await tester.pump();
+
+    await tester.tap(find.text('Clear'));
+    await tester.pump();
+    expect(find.text('Recently watched'), findsNothing);
+  });
+
+  testWidgets('starred channel shows on the Favourites tab', (tester) async {
+    final (watch: _, :library) = await pumpHome(tester, const Size(390, 844));
+    library.toggleFavourite(_channels[1]);
+    await tester.pump();
+
+    await tester.tap(find.text('Favourites'));
+    await tester.pump();
+    expect(find.text('1 starred channel'), findsOneWidget);
+    expect(find.text('Willow Cricket'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty favourites tab explains the star', (tester) async {
+    await pumpHome(tester, const Size(390, 844));
+    await tester.tap(find.text('Favourites'));
+    await tester.pump();
+    expect(find.text('No favourite channels yet'), findsOneWidget);
   });
 }

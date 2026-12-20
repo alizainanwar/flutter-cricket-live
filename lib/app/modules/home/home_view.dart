@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../widgets/common_widgets.dart';
+import '../favourites/favourites_view.dart';
 import '../watch/watch_view.dart';
 import 'home_controller.dart';
 
@@ -23,13 +24,7 @@ class HomeView extends GetView<HomeController> {
                   'Match cards and the full live scorecard land here '
                   'in the next update.',
             ),
-            _ComingSoon(
-              icon: Icons.star_rounded,
-              title: 'Your favourites will live here',
-              message:
-                  'Star a channel or a team and it will show up on '
-                  'this tab for one-tap access.',
-            ),
+            FavouritesView(),
           ],
         ),
         bottomNavigationBar: NavigationBar(

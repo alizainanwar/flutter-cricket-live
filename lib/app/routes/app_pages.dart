@@ -30,8 +30,11 @@ class AppPages {
       name: AppRoutes.player,
       page: () => const PlayerView(),
       binding: BindingsBuilder(() {
-        final channel = Get.arguments as Channel;
-        Get.lazyPut<PlayerController>(() => PlayerController(channel));
+        final arguments = Get.arguments;
+        final args = arguments is PlayerArgs
+            ? arguments
+            : PlayerArgs(channel: arguments as Channel, channels: [arguments]);
+        Get.lazyPut<PlayerController>(() => PlayerController(args));
       }),
     ),
   ];

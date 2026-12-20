@@ -5,6 +5,7 @@ import '../../data/channel.dart';
 import '../../routes/app_pages.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../player/player_controller.dart';
 import 'watch_controller.dart';
 
 class WatchView extends GetView<WatchController> {
@@ -50,7 +51,10 @@ class _ChannelList extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _Header(controller: controller)),
+          SliverToBoxAdapter(child: _RecentRow(controller: controller)),
           Obx(() {
+            // Reading favourites here repaints the stars when toggled.
+            controller.library.favourites.length;
             final visible = controller.visibleChannels;
             if (visible.isEmpty) {
               return const SliverFillRemaining(
@@ -65,6 +69,12 @@ class _ChannelList extends StatelessWidget {
               );
             }
             final searching = controller.query.value.trim().isNotEmpty;
+            final category = controller.selectedCategory.value;
+            final title = searching
+                ? 'Search results'
+                : category == 'All'
+                ? 'All channels'
+                : '$category channels';
             return SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               sliver: SliverMainAxisGroup(
@@ -73,7 +83,7 @@ class _ChannelList extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: SectionHeader(
-                        title: searching ? 'Search results' : 'All channels',
+                        title: title,
                         trailing: '${visible.length} channels',
                       ),
                     ),
@@ -91,7 +101,10 @@ class _ChannelList extends StatelessWidget {
                       final channel = visible[index];
                       return ChannelCard(
                         channel: channel,
-                        onTap: () => _openPlayer(channel),
+                        isFavourite: controller.library.isFavourite(channel),
+                        onFavouriteTap: () =>
+                            controller.library.toggleFavourite(channel),
+                        onTap: () => openPlayer(channel, visible),
                       );
                     },
                   ),
@@ -103,9 +116,70 @@ class _ChannelList extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _openPlayer(Channel channel) {
-    Get.toNamed(AppRoutes.player, arguments: channel);
+/// Recently watched channels, newest first. Hidden while searching
+/// or filtering so results stay clean.
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({required this.controller});
+
+  final WatchController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final recent = controller.library.recent;
+      final browsing =
+          controller.query.value.trim().isEmpty &&
+          controller.selectedCategory.value == 'All';
+      if (recent.isEmpty || !browsing) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: SectionHeader(title: 'Recently watched'),
+                  ),
+                  TextButton(
+                    onPressed: controller.library.clearRecent,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textMuted,
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Clear'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 118,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: recent.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final channel = recent[index];
+                  return RecentChannelCard(
+                    channel: channel,
+                    onTap: () => openPlayer(channel, recent.toList()),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -174,6 +248,27 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Obx(() {
+            final categories = controller.categories;
+            final selected = controller.selectedCategory.value;
+            return SizedBox(
+              height: 38,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  return CategoryChip(
+                    label: category,
+                    selected: category == selected,
+                    onTap: () => controller.selectCategory(category),
+                  );
+                },
+              ),
+            );
+          }),
+          const SizedBox(height: 12),
+          Obx(() {
             final cricket = controller.cricketChannels.length;
             return Text(
               '$cricket cricket channels up front, '
@@ -216,4 +311,13 @@ class _LoadingState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opens the player with the list the channel was tapped in, so
+/// next/previous moves through that same list.
+void openPlayer(Channel channel, List<Channel> channels) {
+  Get.toNamed<void>(
+    AppRoutes.player,
+    arguments: PlayerArgs(channel: channel, channels: channels),
+  );
 }

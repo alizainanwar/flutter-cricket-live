@@ -115,12 +115,56 @@ class ChannelLogo extends StatelessWidget {
   }
 }
 
+/// Star button for favouriting a channel.
+class FavouriteStar extends StatelessWidget {
+  const FavouriteStar({
+    super.key,
+    required this.isFavourite,
+    required this.onTap,
+    this.size = 22,
+  });
+
+  final bool isFavourite;
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onTap,
+      tooltip: isFavourite ? 'Remove from favourites' : 'Add to favourites',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          isFavourite ? Icons.star_rounded : Icons.star_border_rounded,
+          key: ValueKey(isFavourite),
+          color: isFavourite ? AppColors.amber : AppColors.textMuted,
+          size: size,
+        ),
+      ),
+    );
+  }
+}
+
 /// One channel in the Watch Live grid.
 class ChannelCard extends StatelessWidget {
-  const ChannelCard({super.key, required this.channel, required this.onTap});
+  const ChannelCard({
+    super.key,
+    required this.channel,
+    required this.onTap,
+    this.isFavourite = false,
+    this.onFavouriteTap,
+  });
 
   final Channel channel;
   final VoidCallback onTap;
+  final bool isFavourite;
+  final VoidCallback? onFavouriteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -166,15 +210,15 @@ class ChannelCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.play_circle_fill_rounded,
                     color: AppColors.accent,
                     size: 18,
                   ),
-                  SizedBox(width: 6),
-                  Flexible(
+                  const SizedBox(width: 6),
+                  const Flexible(
                     child: Text(
                       'Watch now',
                       maxLines: 1,
@@ -186,6 +230,11 @@ class ChannelCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onFavouriteTap != null)
+                    FavouriteStar(
+                      isFavourite: isFavourite,
+                      onTap: onFavouriteTap!,
+                    ),
                 ],
               ),
             ],
@@ -319,6 +368,117 @@ class StateMessage extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact card for the horizontal Recently watched row.
+class RecentChannelCard extends StatelessWidget {
+  const RecentChannelCard({
+    super.key,
+    required this.channel,
+    required this.onTap,
+  });
+
+  final Channel channel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: 148,
+          decoration: cardDecoration(radius: 16),
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ChannelLogo(channel: channel, size: 36),
+                  const Spacer(),
+                  const Icon(
+                    Icons.history_rounded,
+                    color: AppColors.textMuted,
+                    size: 16,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                channel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                channel.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill filter chip used for channel categories.
+class CategoryChip extends StatelessWidget {
+  const CategoryChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accent : AppColors.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.cardBorder,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected
+                  ? const Color(0xFF052E16)
+                  : AppColors.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );

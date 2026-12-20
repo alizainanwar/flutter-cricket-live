@@ -7,10 +7,13 @@ sit at the top.
 
 ## Features
 
-- Watch Live tab with a searchable channel grid and HLS player
+- Watch Live tab with a searchable channel grid and category filters
+- Fullscreen HLS player with auto-hide controls, next/previous channel
+  and an in-player channel list
+- Favourite channels (star) and a recently watched row, saved on device
 - Cricket channels first, logos and categories from the playlist
 - Pull to refresh, clean error state with retry when a stream is down
-- Live scores, scorecards and favourites coming in the next updates
+- Live scores and scorecards coming in the next updates
 
 Note: the streams are third-party public links, so a channel can be
 down or geo-blocked at any time. If one does not play, try another.
