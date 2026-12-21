@@ -17,6 +17,11 @@ sit at the top.
   every 45 seconds (powered by SportScore)
 - Match detail with innings summary, runs-per-over chart and
   over-by-over scoring
+- Team pages with fixtures and recent results — tap any team
+  in a match card
+- Competition points table and top scorers (where the API
+  publishes them), from the table icon on a match card
+- Favourite teams join favourite channels in the Favourites tab
 
 Note: the streams are third-party public links, so a channel can be
 down or geo-blocked at any time. If one does not play, try another.

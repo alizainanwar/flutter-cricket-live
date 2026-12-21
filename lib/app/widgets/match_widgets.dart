@@ -1,8 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../data/competition.dart';
 import '../data/cricket_match.dart';
+import '../routes/app_pages.dart';
 import '../theme/app_theme.dart';
 import 'common_widgets.dart';
+
+/// Open a team's page (fixtures, results, favourite star).
+void openTeam(TeamInfo team) {
+  if (!team.canOpen) return;
+  Get.toNamed<void>(AppRoutes.team, arguments: TeamArgs(team));
+}
+
+/// Open a competition's points table / top scorers.
+void openCompetition(CompetitionArgs args) {
+  if (args.slug.isEmpty) return;
+  Get.toNamed<void>(AppRoutes.competition, arguments: args);
+}
+
+/// The competition a match belongs to, as navigation arguments.
+CompetitionArgs? competitionArgsOf(CricketMatch match) {
+  final slug = match.competitionSlug;
+  if (slug == null || slug.isEmpty) return null;
+  return CompetitionArgs(
+    name: match.competition.isEmpty ? 'Competition' : match.competition,
+    slug: slug,
+    logo: match.competitionLogo,
+  );
+}
 
 /// Team logo in a soft circle, with initials when the logo is
 /// missing or fails to load.
@@ -91,10 +117,32 @@ class MatchStatusPill extends StatelessWidget {
 /// One match in the Matches list: competition, both teams with
 /// scores, and the status line underneath.
 class MatchCard extends StatelessWidget {
-  const MatchCard({super.key, required this.match, required this.onTap});
+  const MatchCard({
+    super.key,
+    required this.match,
+    required this.onTap,
+    this.onTeamTap,
+    this.onCompetitionTap,
+  });
 
   final CricketMatch match;
   final VoidCallback onTap;
+
+  /// Tapping a team row opens that team. Defaults to [openTeam];
+  /// pass a no-op to disable (e.g. on the team's own page rows
+  /// still open the opponent, so the default is usually right).
+  final void Function(TeamInfo team)? onTeamTap;
+
+  /// Tapping the competition line / table icon opens the points
+  /// table. Defaults to [openCompetition].
+  final void Function(CompetitionArgs args)? onCompetitionTap;
+
+  void _teamTapped(TeamInfo team) => (onTeamTap ?? openTeam)(team);
+
+  void _competitionTapped() {
+    final args = competitionArgsOf(match);
+    if (args != null) (onCompetitionTap ?? openCompetition)(args);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,19 +168,46 @@ class MatchCard extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Expanded(
-                    child: Text(
-                      match.competition.isEmpty ? 'Cricket' : match.competition,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
+                    child: InkWell(
+                      onTap: competitionArgsOf(match) == null
+                          ? null
+                          : _competitionTapped,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          match.competition.isEmpty
+                              ? 'Cricket'
+                              : match.competition,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  if (competitionArgsOf(match) != null)
+                    IconButton(
+                      onPressed: _competitionTapped,
+                      tooltip: 'Points table',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 30,
+                        minHeight: 30,
+                      ),
+                      icon: const Icon(
+                        Icons.leaderboard_rounded,
+                        color: AppColors.textMuted,
+                        size: 17,
+                      ),
+                    ),
+                  const SizedBox(width: 4),
                   MatchStatusPill(match: match),
                 ],
               ),
@@ -141,12 +216,30 @@ class MatchCard extends StatelessWidget {
                 name: match.home,
                 logo: match.homeLogo,
                 score: match.homeScore,
+                onTap: match.homeSlug == null
+                    ? null
+                    : () => _teamTapped(
+                        TeamInfo(
+                          name: match.home,
+                          slug: match.homeSlug,
+                          logo: match.homeLogo,
+                        ),
+                      ),
               ),
               const SizedBox(height: 10),
               _TeamRow(
                 name: match.away,
                 logo: match.awayLogo,
                 score: match.awayScore,
+                onTap: match.awaySlug == null
+                    ? null
+                    : () => _teamTapped(
+                        TeamInfo(
+                          name: match.away,
+                          slug: match.awaySlug,
+                          logo: match.awayLogo,
+                        ),
+                      ),
               ),
               if (match.displayStatusText.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -186,15 +279,16 @@ class MatchCard extends StatelessWidget {
 }
 
 class _TeamRow extends StatelessWidget {
-  const _TeamRow({required this.name, this.logo, this.score});
+  const _TeamRow({required this.name, this.logo, this.score, this.onTap});
 
   final String name;
   final String? logo;
   final String? score;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       children: [
         TeamLogo(name: name, logo: logo),
         const SizedBox(width: 11),
@@ -220,7 +314,24 @@ class _TeamRow extends StatelessWidget {
             letterSpacing: -0.2,
           ),
         ),
+        if (onTap != null) ...[
+          const SizedBox(width: 2),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.textMuted,
+            size: 18,
+          ),
+        ],
       ],
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: row,
+      ),
     );
   }
 }

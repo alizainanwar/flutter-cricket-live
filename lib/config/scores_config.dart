@@ -15,6 +15,25 @@ class ScoresConfig {
     '$baseUrl/api/widget/match/?sport=cricket&slug=${Uri.encodeComponent(slug)}',
   );
 
+  /// A team's fixtures and recent results.
+  static Uri teamUri(String slug, {int limit = 20}) => Uri.parse(
+    '$baseUrl/api/widget/team/?sport=cricket'
+    '&slug=${Uri.encodeComponent(slug)}&limit=$limit',
+  );
+
+  /// A competition's points table. The API answers 404 for many
+  /// cricket competitions; the app shows an empty state then.
+  static Uri standingsUri(String slug) => Uri.parse(
+    '$baseUrl/api/widget/standings/?sport=cricket'
+    '&slug=${Uri.encodeComponent(slug)}',
+  );
+
+  /// A competition's top run scorers (same 404 caveat).
+  static Uri topScorersUri(String slug) => Uri.parse(
+    '$baseUrl/api/widget/topscorers/?sport=cricket'
+    '&slug=${Uri.encodeComponent(slug)}',
+  );
+
   /// A normal browser-like user-agent; the API sits behind Cloudflare.
   static const String userAgent =
       'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 '

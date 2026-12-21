@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../config/scores_config.dart';
+import '../../data/competition.dart';
 import '../../data/cricket_match.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -24,6 +25,15 @@ class MatchDetailView extends GetView<MatchDetailController> {
           );
         }),
         actions: [
+          Obx(() {
+            final args = competitionArgsOf(controller.currentMatch);
+            if (args == null) return const SizedBox.shrink();
+            return IconButton(
+              onPressed: () => openCompetition(args),
+              tooltip: 'Points table',
+              icon: const Icon(Icons.leaderboard_rounded),
+            );
+          }),
           IconButton(
             onPressed: controller.load,
             tooltip: 'Refresh score',
@@ -163,12 +173,14 @@ class _ScoreHeader extends StatelessWidget {
             name: match.home,
             logo: match.homeLogo,
             score: match.homeScore,
+            slug: match.homeSlug,
           ),
           const SizedBox(height: 14),
           _HeaderTeamRow(
             name: match.away,
             logo: match.awayLogo,
             score: match.awayScore,
+            slug: match.awaySlug,
           ),
           if (match.displayStatusText.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -201,15 +213,16 @@ class _ScoreHeader extends StatelessWidget {
 }
 
 class _HeaderTeamRow extends StatelessWidget {
-  const _HeaderTeamRow({required this.name, this.logo, this.score});
+  const _HeaderTeamRow({required this.name, this.logo, this.score, this.slug});
 
   final String name;
   final String? logo;
   final String? score;
+  final String? slug;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       children: [
         TeamLogo(name: name, logo: logo, size: 44),
         const SizedBox(width: 13),
@@ -236,7 +249,24 @@ class _HeaderTeamRow extends StatelessWidget {
             letterSpacing: -0.3,
           ),
         ),
+        if (slug != null) ...[
+          const SizedBox(width: 2),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.textMuted,
+            size: 20,
+          ),
+        ],
       ],
+    );
+    if (slug == null) return row;
+    return InkWell(
+      onTap: () => openTeam(TeamInfo(name: name, slug: slug, logo: logo)),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: row,
+      ),
     );
   }
 }
