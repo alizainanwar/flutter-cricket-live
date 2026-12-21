@@ -13,7 +13,10 @@ sit at the top.
 - Favourite channels (star) and a recently watched row, saved on device
 - Cricket channels first, logos and categories from the playlist
 - Pull to refresh, clean error state with retry when a stream is down
-- Live scores and scorecards coming in the next updates
+- Matches tab with live scores, fixtures and results, auto-refreshing
+  every 45 seconds (powered by SportScore)
+- Match detail with innings summary, runs-per-over chart and
+  over-by-over scoring
 
 Note: the streams are third-party public links, so a channel can be
 down or geo-blocked at any time. If one does not play, try another.

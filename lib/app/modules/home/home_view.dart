@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../widgets/common_widgets.dart';
 import '../favourites/favourites_view.dart';
+import '../matches/matches_view.dart';
 import '../watch/watch_view.dart';
 import 'home_controller.dart';
 
@@ -15,17 +15,7 @@ class HomeView extends GetView<HomeController> {
       () => Scaffold(
         body: IndexedStack(
           index: controller.tabIndex.value,
-          children: const [
-            WatchView(),
-            _ComingSoon(
-              icon: Icons.scoreboard_rounded,
-              title: 'Live scores are coming',
-              message:
-                  'Match cards and the full live scorecard land here '
-                  'in the next update.',
-            ),
-            FavouritesView(),
-          ],
+          children: const [WatchView(), MatchesView(), FavouritesView()],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: controller.tabIndex.value,
@@ -48,27 +38,6 @@ class HomeView extends GetView<HomeController> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: StateMessage(icon: icon, title: title, message: message),
       ),
     );
   }

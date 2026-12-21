@@ -1,6 +1,7 @@
 import 'package:cricket_live/app/data/channel.dart';
 import 'package:cricket_live/app/data/channel_library.dart';
 import 'package:cricket_live/app/modules/home/home_controller.dart';
+import 'package:cricket_live/app/modules/matches/matches_controller.dart';
 import 'package:cricket_live/app/modules/home/home_view.dart';
 import 'package:cricket_live/app/modules/watch/watch_controller.dart';
 import 'package:cricket_live/app/theme/app_theme.dart';
@@ -45,6 +46,9 @@ Future<({WatchController watch, ChannelLibrary library})> pumpHome(
     ..isLoading.value = false;
   Get.put<WatchController>(watch);
   Get.put<HomeController>(HomeController());
+  Get.put<MatchesController>(
+    MatchesController(autoLoad: false)..isLoading.value = false,
+  );
   addTearDown(Get.reset);
 
   await tester.pumpWidget(

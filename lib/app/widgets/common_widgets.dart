@@ -471,6 +471,9 @@ class CategoryChip extends StatelessWidget {
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: selected
                   ? const Color(0xFF052E16)

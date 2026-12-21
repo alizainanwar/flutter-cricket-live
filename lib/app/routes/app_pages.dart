@@ -1,7 +1,11 @@
 import 'package:get/get.dart';
 
 import '../data/channel.dart';
+import '../data/cricket_match.dart';
 import '../modules/home/home_controller.dart';
+import '../modules/match_detail/match_detail_controller.dart';
+import '../modules/match_detail/match_detail_view.dart';
+import '../modules/matches/matches_controller.dart';
 import '../modules/home/home_view.dart';
 import '../modules/player/player_controller.dart';
 import '../modules/player/player_view.dart';
@@ -12,6 +16,7 @@ class AppRoutes {
 
   static const home = '/';
   static const player = '/player';
+  static const matchDetail = '/match-detail';
 }
 
 class AppPages {
@@ -24,6 +29,7 @@ class AppPages {
       binding: BindingsBuilder(() {
         Get.lazyPut<HomeController>(() => HomeController());
         Get.lazyPut<WatchController>(() => WatchController());
+        Get.lazyPut<MatchesController>(() => MatchesController());
       }),
     ),
     GetPage(
@@ -35,6 +41,14 @@ class AppPages {
             ? arguments
             : PlayerArgs(channel: arguments as Channel, channels: [arguments]);
         Get.lazyPut<PlayerController>(() => PlayerController(args));
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.matchDetail,
+      page: () => const MatchDetailView(),
+      binding: BindingsBuilder(() {
+        final match = Get.arguments as CricketMatch;
+        Get.lazyPut<MatchDetailController>(() => MatchDetailController(match));
       }),
     ),
   ];
