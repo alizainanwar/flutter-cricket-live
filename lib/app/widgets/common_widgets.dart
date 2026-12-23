@@ -68,45 +68,93 @@ class _LiveBadgeState extends State<LiveBadge>
 }
 
 /// Channel logo with a clean fallback when the logo is missing or
-/// fails to load.
+/// fails to load. The fallback is a flat solid colour tile (picked
+/// from the channel name, so it is stable) with the channel's
+/// initials — the colourful tiles from the approved design.
 class ChannelLogo extends StatelessWidget {
-  const ChannelLogo({super.key, required this.channel, this.size = 56});
+  const ChannelLogo({
+    super.key,
+    required this.channel,
+    this.size = 56,
+    this.circle = false,
+  });
 
   final Channel channel;
   final double size;
+  final bool circle;
+
+  static const _tileColours = [
+    Color(0xFF059669), // emerald
+    Color(0xFFDC2626), // red
+    Color(0xFF7C3AED), // purple
+    Color(0xFF1D4ED8), // royal blue
+    Color(0xFF0F766E), // teal
+    Color(0xFFB45309), // amber-brown
+    Color(0xFFBE185D), // pink
+    Color(0xFF334155), // slate
+  ];
+
+  Color get _tileColour {
+    var hash = 0;
+    for (final unit in channel.name.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return _tileColours[hash % _tileColours.length];
+  }
+
+  String get _initials {
+    final words = channel.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '?';
+    if (words.length == 1) {
+      return words.first
+          .substring(0, words.first.length.clamp(0, 2))
+          .toUpperCase();
+    }
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final radius = circle ? size / 2 : 14.0;
     final fallback = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(14),
+        color: _tileColour,
+        borderRadius: BorderRadius.circular(radius),
       ),
-      child: Icon(
-        Icons.live_tv_rounded,
-        color: AppColors.accent,
-        size: size * 0.45,
+      alignment: Alignment.center,
+      child: Text(
+        _initials,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.3,
+        ),
       ),
     );
     final logo = channel.logo;
     if (logo == null || logo.isEmpty) return fallback;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(radius),
       child: Container(
         width: size,
         height: size,
-        color: Colors.white,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: AppColors.cardBorder),
+          borderRadius: BorderRadius.circular(radius),
+        ),
         padding: const EdgeInsets.all(6),
         child: Image.network(
           logo,
           fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => Icon(
-            Icons.live_tv_rounded,
-            color: AppColors.accentDark,
-            size: size * 0.45,
-          ),
+          errorBuilder: (_, _, _) => fallback,
           loadingBuilder: (context, child, progress) =>
               progress == null ? child : fallback,
         ),
@@ -212,29 +260,45 @@ class ChannelCard extends StatelessWidget {
               const Spacer(),
               Row(
                 children: [
-                  const Icon(
-                    Icons.play_circle_fill_rounded,
-                    color: AppColors.accent,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 6),
-                  const Flexible(
-                    child: Text(
-                      'Watch now',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                  Expanded(
+                    child: Container(
+                      height: 36,
+                      decoration: BoxDecoration(
                         color: AppColors.accent,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.play_arrow_rounded,
+                            color: AppColors.onAccent,
+                            size: 18,
+                          ),
+                          SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'Watch now',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.onAccent,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  if (onFavouriteTap != null)
+                  if (onFavouriteTap != null) ...[
+                    const SizedBox(width: 2),
                     FavouriteStar(
                       isFavourite: isFavourite,
                       onTap: onFavouriteTap!,
                     ),
+                  ],
                 ],
               ),
             ],
@@ -247,10 +311,18 @@ class ChannelCard extends StatelessWidget {
 
 /// Section title with an optional trailing count.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.trailing});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.color = AppColors.accent,
+  });
 
   final String title;
   final String? trailing;
+
+  /// Colour of the small bar before the title.
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +332,7 @@ class SectionHeader extends StatelessWidget {
           width: 4,
           height: 18,
           decoration: BoxDecoration(
-            color: AppColors.accent,
+            color: color,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -319,7 +391,7 @@ class StateMessage extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: const BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.accentSoft,
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: AppColors.accent, size: 40),
@@ -352,7 +424,7 @@ class StateMessage extends StatelessWidget {
                 label: Text(actionLabel!),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: const Color(0xFF052E16),
+                  foregroundColor: AppColors.onAccent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
                     vertical: 13,
@@ -374,7 +446,8 @@ class StateMessage extends StatelessWidget {
   }
 }
 
-/// Compact card for the horizontal Recently watched row.
+/// Recently watched channel: circle logo with the name under it,
+/// like the approved design's circles row.
 class RecentChannelCard extends StatelessWidget {
   const RecentChannelCard({
     super.key,
@@ -392,43 +465,39 @@ class RecentChannelCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: 148,
-          decoration: cardDecoration(radius: 16),
-          padding: const EdgeInsets.all(12),
+        child: SizedBox(
+          width: 78,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  ChannelLogo(channel: channel, size: 36),
-                  const Spacer(),
-                  const Icon(
-                    Icons.history_rounded,
-                    color: AppColors.textMuted,
-                    size: 16,
+                  ChannelLogo(channel: channel, size: 58, circle: true),
+                  Positioned(
+                    right: 1,
+                    bottom: 1,
+                    child: Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                        color: AppColors.live,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 7),
               Text(
                 channel.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                channel.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
                   fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -475,9 +544,7 @@ class CategoryChip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected
-                  ? const Color(0xFF052E16)
-                  : AppColors.textSecondary,
+              color: selected ? AppColors.onAccent : AppColors.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),

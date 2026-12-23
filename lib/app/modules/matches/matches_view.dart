@@ -6,6 +6,7 @@ import '../../data/cricket_match.dart';
 import '../../routes/app_pages.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/match_channel_widgets.dart';
 import '../../widgets/match_widgets.dart';
 import 'matches_controller.dart';
 
@@ -59,9 +60,15 @@ class _MatchList extends StatelessWidget {
                 final filter = controller.selectedFilter.value;
                 final sections = <(String, List<CricketMatch>)>[
                   if (filter == 'All' || filter == 'Live')
-                    ('Live now', controller.liveMatches),
+                    (
+                      'Abhi live hai — kis channel par?',
+                      controller.liveMatches,
+                    ),
                   if (filter == 'All' || filter == 'Upcoming')
-                    ('Upcoming', controller.upcomingMatches),
+                    (
+                      'Aaj ke matches — kab start honge?',
+                      controller.upcomingMatches,
+                    ),
                   if (filter == 'All' || filter == 'Results')
                     ('Recent results', controller.finishedMatches),
                 ].where((section) => section.$2.isNotEmpty).toList();
@@ -102,6 +109,11 @@ class _MatchList extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: MatchCard(
                               match: match,
+                              footer: match.isLive
+                                  ? MatchChannelsFooter(match: match)
+                                  : match.isUpcoming
+                                  ? UpcomingMatchFooter(match: match)
+                                  : null,
                               onTap: () => Get.toNamed<void>(
                                 AppRoutes.matchDetail,
                                 arguments: match,
@@ -151,12 +163,12 @@ class _Header extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: AppColors.royal,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.scoreboard_rounded,
-                  color: Color(0xFF052E16),
+                  color: AppColors.onAccent,
                   size: 25,
                 ),
               ),

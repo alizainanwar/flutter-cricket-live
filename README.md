@@ -22,6 +22,14 @@ sit at the top.
 - Competition points table and top scorers (where the API
   publishes them), from the table icon on a match card
 - Favourite teams join favourite channels in the Favourites tab
+- "Abhi live hai — kis channel par?" on the Watch and Matches
+  tabs: every live match with suggested channel buttons (the
+  public playlists have no programme guide, so they are channels
+  to try, matched by competition and teams)
+- "Aaj ke matches — kab start honge?": upcoming matches with
+  local start times, a friendly countdown and a Remind me
+  toggle, saved in the Favourites tab under "Mere reminders"
+  (in-app reminders, no system notifications)
 
 Note: the streams are third-party public links, so a channel can be
 down or geo-blocked at any time. If one does not play, try another.

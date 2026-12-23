@@ -6,6 +6,7 @@ import '../../data/competition.dart';
 import '../../data/cricket_match.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/match_channel_widgets.dart';
 import '../../widgets/match_widgets.dart';
 import 'match_detail_controller.dart';
 
@@ -81,6 +82,49 @@ class _DetailBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               Obx(() => _ScoreHeader(match: controller.currentMatch)),
+              Obx(() {
+                final match = controller.currentMatch;
+                if (match.isFinished) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Container(
+                    decoration: cardDecoration(radius: 18),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.live_tv_rounded,
+                              color: AppColors.accent,
+                              size: 19,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Kis channel par dekhen?',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (match.isUpcoming)
+                          UpcomingMatchFooter(match: match)
+                        else
+                          MatchChannelsFooter(match: match),
+                      ],
+                    ),
+                  ),
+                );
+              }),
               Obx(() {
                 if (controller.isLoading.value) {
                   return const Padding(
@@ -189,7 +233,7 @@ class _ScoreHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: match.isLive
-                    ? AppColors.accentDark
+                    ? AppColors.accentSoft
                     : AppColors.surfaceLight,
                 borderRadius: BorderRadius.circular(11),
               ),
@@ -244,7 +288,7 @@ class _HeaderTeamRow extends StatelessWidget {
           score ?? '—',
           style: TextStyle(
             color: score == null ? AppColors.textMuted : AppColors.textPrimary,
-            fontSize: 21,
+            fontSize: 24,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.3,
           ),
@@ -288,6 +332,23 @@ class _Scorecard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_recentBalls(detail).isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const SectionHeader(title: 'Recent balls'),
+          const SizedBox(height: 12),
+          Container(
+            decoration: cardDecoration(radius: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final ball in _recentBalls(detail))
+                  _BallChip(label: ball, large: true),
+              ],
+            ),
+          ),
+        ],
         if (detail.summary.isNotEmpty) ...[
           const SizedBox(height: 22),
           const SectionHeader(title: 'Innings summary'),
@@ -529,20 +590,35 @@ class _OverRow extends StatelessWidget {
   }
 }
 
+/// The last balls bowled in the latest innings, oldest first.
+List<String> _recentBalls(MatchDetail detail) {
+  if (detail.overs.isEmpty) return const [];
+  final balls = detail.overs.last.overs.expand((over) => over.balls).toList();
+  if (balls.isEmpty) return const [];
+  return balls.length <= 12 ? balls : balls.sublist(balls.length - 12);
+}
+
 class _BallChip extends StatelessWidget {
-  const _BallChip({required this.label});
+  const _BallChip({required this.label, this.large = false});
 
   final String label;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
+    final isWicket = label == 'W';
     final isBoundary = label == '4' || label == '6';
-    final isExtra = label.contains(RegExp(r'[A-Z]'));
+    final isExtra = !isWicket && label.contains(RegExp(r'[A-Z]'));
     return Container(
-      constraints: const BoxConstraints(minWidth: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+      constraints: BoxConstraints(minWidth: large ? 34 : 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: large ? 8 : 5,
+        vertical: large ? 8 : 4,
+      ),
       decoration: BoxDecoration(
-        color: isBoundary
+        color: isWicket
+            ? AppColors.live
+            : isBoundary
             ? AppColors.accent
             : isExtra
             ? AppColors.amber
@@ -553,10 +629,12 @@ class _BallChip extends StatelessWidget {
         label,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: isBoundary || isExtra
-              ? const Color(0xFF052E16)
+          color: isWicket || isBoundary
+              ? AppColors.onAccent
+              : isExtra
+              ? const Color(0xFF451A03)
               : AppColors.textSecondary,
-          fontSize: 10.5,
+          fontSize: large ? 13 : 10.5,
           fontWeight: FontWeight.w800,
         ),
       ),

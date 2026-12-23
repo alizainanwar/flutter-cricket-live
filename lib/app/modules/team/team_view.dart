@@ -3,11 +3,13 @@ import 'package:get/get.dart';
 
 import '../../../config/scores_config.dart';
 import '../../data/competition.dart';
+import '../../data/match_channels.dart';
 import '../../data/cricket_match.dart';
 import '../../data/team_library.dart';
 import '../../routes/app_pages.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/match_channel_widgets.dart';
 import '../../widgets/match_widgets.dart';
 import 'team_controller.dart';
 
@@ -102,7 +104,7 @@ class _TeamBody extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              _TeamHeader(team: controller.team),
+              _TeamHeader(team: controller.team, data: data),
               if (sections.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 28),
@@ -129,6 +131,7 @@ class _TeamBody extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: MatchCard(
                       match: match,
+                      footer: _teamFooter(match, controller.team.name),
                       onTap: () => Get.toNamed<void>(
                         AppRoutes.matchDetail,
                         arguments: match,
@@ -151,27 +154,45 @@ class _TeamBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 10,
+                  runSpacing: 14,
                   children: [
                     for (final name in data.squad)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      SizedBox(
+                        width: 72,
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 54,
+                              height: 54,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accentSoft,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                _initials(name),
+                                style: const TextStyle(
+                                  color: AppColors.accentDark,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                   ],
@@ -197,50 +218,201 @@ class _TeamBody extends StatelessWidget {
   }
 }
 
+String _initials(String name) {
+  final words = name.trim().split(RegExp(r'\s+'));
+  if (words.isEmpty || words.first.isEmpty) return '?';
+  if (words.length == 1) return words.first[0].toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+/// Footer for a match on the team page: channels when live,
+/// start time + reminder when upcoming, WON/LOST when finished.
+Widget? _teamFooter(CricketMatch match, String teamName) {
+  if (match.isLive) return MatchChannelsFooter(match: match);
+  if (match.isUpcoming) return UpcomingMatchFooter(match: match);
+  final result = teamResultLabel(match, teamName);
+  if (result == null) return null;
+  return Row(children: [ResultPill(label: result)]);
+}
+
+/// Solid emerald hero with flat stadium arcs, crest circle and a
+/// gold star; the white stat strip overlaps its bottom edge.
+/// Stats come from the recent results the API listed — the strip
+/// hides itself when there are no decisive results yet.
 class _TeamHeader extends StatelessWidget {
-  const _TeamHeader({required this.team});
+  const _TeamHeader({required this.team, this.data});
 
   final TeamInfo team;
+  final TeamPageData? data;
+
+  @override
+  Widget build(BuildContext context) {
+    final finished = data?.finishedMatches ?? const <CricketMatch>[];
+    var won = 0;
+    var lost = 0;
+    for (final match in finished) {
+      final label = teamResultLabel(match, team.name);
+      if (label == 'WON') won++;
+      if (label == 'LOST') lost++;
+    }
+    final played = won + lost;
+    final showStats = played > 0;
+    final winRate = showStats ? '${(won * 100 / played).round()}%' : '—';
+
+    final hero = Container(
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            // Flat stadium arcs, bottom-right.
+            Positioned(right: -70, bottom: -110, child: _Arc(size: 220)),
+            Positioned(right: -30, bottom: -80, child: _Arc(size: 150)),
+            Padding(
+              padding: EdgeInsets.fromLTRB(18, 20, 18, showStats ? 44 : 20),
+              child: Row(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                    child: TeamLogo(name: team.name, logo: team.logo, size: 64),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                team.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.3,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            const Icon(
+                              Icons.star_rounded,
+                              color: AppColors.amber,
+                              size: 22,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          team.country.isEmpty
+                              ? 'Fixtures and results'
+                              : '${team.country} · Fixtures and results',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFD9F2E4),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!showStats) return hero;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(padding: const EdgeInsets.only(bottom: 30), child: hero),
+        Positioned(
+          left: 14,
+          right: 14,
+          bottom: 0,
+          child: Container(
+            decoration: cardDecoration(radius: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Row(
+              children: [
+                _Stat(value: '$played', label: 'PLAYED'),
+                _Stat(value: '$won', label: 'WON'),
+                _Stat(value: '$lost', label: 'LOST'),
+                _Stat(value: winRate, label: 'WIN RATE', highlight: true),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Arc extends StatelessWidget {
+  const _Arc({required this.size});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: cardDecoration(radius: 20),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      child: Row(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0x33FFFFFF), width: 14),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({
+    required this.value,
+    required this.label,
+    this.highlight = false,
+  });
+
+  final String value;
+  final String label;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
         children: [
-          TeamLogo(name: team.name, logo: team.logo, size: 64),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  team.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.3,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  team.country.isEmpty
-                      ? 'Fixtures and results'
-                      : '${team.country} · Fixtures and results',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          Text(
+            value,
+            style: TextStyle(
+              color: highlight ? AppColors.accent : AppColors.textPrimary,
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
             ),
           ),
         ],

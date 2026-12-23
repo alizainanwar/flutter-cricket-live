@@ -1,4 +1,5 @@
 import 'package:cricket_live/app/data/cricket_match.dart';
+import 'package:cricket_live/app/data/reminder_library.dart';
 import 'package:cricket_live/app/modules/match_detail/match_detail_controller.dart';
 import 'package:cricket_live/app/modules/match_detail/match_detail_view.dart';
 import 'package:cricket_live/app/modules/matches/matches_controller.dart';
@@ -52,10 +53,11 @@ Future<MatchesController> pumpMatches(WidgetTester tester, Size size) async {
     ..matches.value = sampleMatches()
     ..isLoading.value = false;
   Get.put<MatchesController>(controller);
+  Get.put<ReminderLibrary>(ReminderLibrary(memory: {}), permanent: true);
   addTearDown(Get.reset);
 
   await tester.pumpWidget(
-    GetMaterialApp(theme: AppTheme.dark, home: const MatchesView()),
+    GetMaterialApp(theme: AppTheme.light, home: const MatchesView()),
   );
   await tester.pump();
   return controller;
@@ -80,7 +82,7 @@ void main() {
     testWidgets('matches list renders at $size', (tester) async {
       await pumpMatches(tester, size);
       expect(find.text('Matches'), findsOneWidget);
-      expect(find.text('Live now'), findsOneWidget);
+      expect(find.text('Abhi live hai — kis channel par?'), findsOneWidget);
       expect(find.text('Pakistan'), findsOneWidget);
       expect(find.text('186/5'), findsOneWidget);
       expect(find.text('LIVE'), findsWidgets);
@@ -218,7 +220,7 @@ void main() {
       addTearDown(Get.reset);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const MatchDetailView()),
+        GetMaterialApp(theme: AppTheme.light, home: const MatchDetailView()),
       );
       await tester.pump();
 

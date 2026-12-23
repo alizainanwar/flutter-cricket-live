@@ -5,6 +5,7 @@ import '../../data/channel.dart';
 import '../../routes/app_pages.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/match_channel_widgets.dart';
 import '../player/player_controller.dart';
 import 'watch_controller.dart';
 
@@ -51,6 +52,23 @@ class _ChannelList extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _Header(controller: controller)),
+          // Live matches + upcoming start times sit above the
+          // channel grid while browsing (hidden while searching
+          // or filtering, like the recently watched row).
+          SliverToBoxAdapter(
+            child: Obx(() {
+              final browsing =
+                  controller.query.value.trim().isEmpty &&
+                  controller.selectedCategory.value == 'All';
+              if (!browsing) return const SizedBox.shrink();
+              return const Column(
+                children: [
+                  WatchLiveMatchesSection(),
+                  WatchUpcomingMatchesSection(),
+                ],
+              );
+            }),
+          ),
           SliverToBoxAdapter(child: _RecentRow(controller: controller)),
           Obx(() {
             // Reading favourites here repaints the stars when toggled.
@@ -161,7 +179,7 @@ class _RecentRow extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 118,
+              height: 92,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -206,7 +224,7 @@ class _Header extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.sports_cricket_rounded,
-                  color: Color(0xFF052E16),
+                  color: AppColors.onAccent,
                   size: 26,
                 ),
               ),
@@ -315,9 +333,13 @@ class _LoadingState extends StatelessWidget {
 
 /// Opens the player with the list the channel was tapped in, so
 /// next/previous moves through that same list.
-void openPlayer(Channel channel, List<Channel> channels) {
+void openPlayer(Channel channel, List<Channel> channels, {String? matchTitle}) {
   Get.toNamed<void>(
     AppRoutes.player,
-    arguments: PlayerArgs(channel: channel, channels: channels),
+    arguments: PlayerArgs(
+      channel: channel,
+      channels: channels,
+      matchTitle: matchTitle,
+    ),
   );
 }

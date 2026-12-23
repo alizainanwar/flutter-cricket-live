@@ -14,10 +14,18 @@ enum PlayerStatus { loading, playing, paused, buffering, error }
 /// channel plus the list it came from, so next/previous and the
 /// in-player channel list can move through that same list.
 class PlayerArgs {
-  const PlayerArgs({required this.channel, required this.channels});
+  const PlayerArgs({
+    required this.channel,
+    required this.channels,
+    this.matchTitle,
+  });
 
   final Channel channel;
   final List<Channel> channels;
+
+  /// Set when the player was opened from a live/upcoming match's
+  /// suggested channel, e.g. "Pakistan vs India · Asia Cup".
+  final String? matchTitle;
 }
 
 class PlayerController extends GetxController {
@@ -42,6 +50,14 @@ class PlayerController extends GetxController {
   /// The channel on screen right now; changes on next/previous.
   final Rx<Channel> channel;
   List<Channel> get channels => args.channels;
+  String? get matchTitle => args.matchTitle;
+
+  /// The channels previous/next would switch to (wrapping around).
+  Channel? get previousChannel => canSwitch
+      ? channels[(currentIndex - 1 + channels.length) % channels.length]
+      : null;
+  Channel? get nextChannel =>
+      canSwitch ? channels[(currentIndex + 1) % channels.length] : null;
 
   VideoPlayerController? video;
   final status = PlayerStatus.loading.obs;

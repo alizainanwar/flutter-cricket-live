@@ -65,6 +65,12 @@ class PlayerView extends GetView<PlayerController> {
                     ),
                     const SizedBox(height: 18),
                     _ChannelInfo(controller: controller),
+                    if (controller.matchTitle != null) ...[
+                      const SizedBox(height: 14),
+                      _MatchInfoCard(title: controller.matchTitle!),
+                    ],
+                    const SizedBox(height: 20),
+                    _SwitchChannelRow(controller: controller),
                     const SizedBox(height: 20),
                     Container(
                       decoration: cardDecoration(),
@@ -112,57 +118,272 @@ class _ChannelInfo extends StatelessWidget {
     return Obx(() {
       final channel = controller.channel.value;
       final playing = controller.status.value == PlayerStatus.playing;
-      return Row(
+      final isFavourite = controller.library.isFavourite(channel);
+      return Container(
+        decoration: cardDecoration(radius: 18),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ChannelLogo(channel: channel, size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        channel.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        controller.matchTitle ?? channel.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: controller.isInitialized.value
+                        ? controller.togglePlay
+                        : null,
+                    icon: Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      size: 20,
+                    ),
+                    label: Text(playing ? 'Pause' : 'Play'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: AppColors.onAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () => controller.library.toggleFavourite(channel),
+                  icon: Icon(
+                    isFavourite
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    size: 19,
+                    color: AppColors.amber,
+                  ),
+                  label: Text(isFavourite ? 'Following' : 'Follow'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    side: const BorderSide(color: AppColors.cardBorder),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// Which match this suggested channel was opened for.
+class _MatchInfoCard extends StatelessWidget {
+  const _MatchInfoCard({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ChannelLogo(channel: channel, size: 52),
-          const SizedBox(width: 14),
+          const Icon(
+            Icons.emoji_events_rounded,
+            color: AppColors.accentDark,
+            size: 22,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  channel.name,
+                  title,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 18,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
+                    height: 1.3,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  channel.subtitle,
-                  style: const TextStyle(
+                const Text(
+                  'Ye suggested channel hai — agar match yahan '
+                  'na dikhe to dusra channel try karo.',
+                  style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: 12.5,
+                    height: 1.4,
                   ),
                 ),
               ],
             ),
           ),
-          FilledButton.icon(
-            onPressed: controller.isInitialized.value
-                ? controller.togglePlay
-                : null,
-            icon: Icon(
-              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: 20,
-            ),
-            label: Text(playing ? 'Pause' : 'Play'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: const Color(0xFF052E16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+        ],
+      ),
+    );
+  }
+}
+
+/// Previous / next channel cards under the player.
+class _SwitchChannelRow extends StatelessWidget {
+  const _SwitchChannelRow({required this.controller});
+
+  final PlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      // Rebuild when the current channel changes.
+      controller.channel.value;
+      final previous = controller.previousChannel;
+      final next = controller.nextChannel;
+      if (previous == null || next == null) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'Switch channel'),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _SwitchCard(
+                  label: 'Prev channel',
+                  channelName: previous.name,
+                  icon: Icons.skip_previous_rounded,
+                  onTap: controller.playPrevious,
+                ),
               ),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: _SwitchCard(
+                  label: 'Next channel',
+                  channelName: next.name,
+                  icon: Icons.skip_next_rounded,
+                  onTap: controller.playNext,
+                ),
               ),
-            ),
+            ],
           ),
         ],
       );
     });
+  }
+}
+
+class _SwitchCard extends StatelessWidget {
+  const _SwitchCard({
+    required this.label,
+    required this.channelName,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final String channelName;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          decoration: cardDecoration(radius: 16),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: AppColors.accent, size: 20),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                channelName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -301,7 +522,7 @@ class _Controls extends StatelessWidget {
                     iconSize: 40,
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.accent,
-                      foregroundColor: const Color(0xFF052E16),
+                      foregroundColor: AppColors.onAccent,
                       padding: const EdgeInsets.all(14),
                     ),
                     icon: Icon(
@@ -562,7 +783,7 @@ class _ErrorSurface extends StatelessWidget {
                     label: const Text('Retry'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.accent,
-                      foregroundColor: const Color(0xFF052E16),
+                      foregroundColor: AppColors.onAccent,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

@@ -27,6 +27,14 @@ class StreamConfig {
     'a sports',
     'star sports',
     'sky sports',
+    'sky sport',
+    'fox cricket',
+    'supersport',
+    'sony sports',
+    'dd sports',
+    't sports',
+    'flow sports',
+    'sirasa',
   ];
 
   /// Sent when a playlist entry does not carry its own user-agent.

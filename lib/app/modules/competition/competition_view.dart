@@ -80,28 +80,39 @@ class _CompetitionBody extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              _CompetitionHeader(args: controller.args),
+              Obx(
+                () => _CompetitionHeader(
+                  args: controller.args,
+                  teamCount: controller.standings.length,
+                ),
+              ),
               const SizedBox(height: 16),
               Obx(() {
                 final selected = controller.selectedTab.value;
-                return Row(
-                  children: [
-                    Expanded(
-                      child: CategoryChip(
-                        label: 'Points table',
-                        selected: selected == 0,
-                        onTap: () => controller.selectTab(0),
+                return Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _SegmentTab(
+                          label: 'Points table',
+                          selected: selected == 0,
+                          onTap: () => controller.selectTab(0),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CategoryChip(
-                        label: 'Top scorers',
-                        selected: selected == 1,
-                        onTap: () => controller.selectTab(1),
+                      Expanded(
+                        child: _SegmentTab(
+                          label: 'Top scorers',
+                          selected: selected == 1,
+                          onTap: () => controller.selectTab(1),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               }),
               const SizedBox(height: 16),
@@ -153,49 +164,184 @@ class _CompetitionBody extends StatelessWidget {
   }
 }
 
+class _SegmentTab extends StatelessWidget {
+  const _SegmentTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.royal : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Solid royal-blue hero with flat arcs, a gold star badge and a
+/// white "N TEAMS" pill once the table has loaded.
 class _CompetitionHeader extends StatelessWidget {
-  const _CompetitionHeader({required this.args});
+  const _CompetitionHeader({required this.args, this.teamCount = 0});
 
   final CompetitionArgs args;
+  final int teamCount;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: cardDecoration(radius: 20),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      child: Row(
-        children: [
-          TeamLogo(name: args.name, logo: args.logo, size: 56),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  args.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.3,
-                    height: 1.15,
-                  ),
+      decoration: BoxDecoration(
+        color: AppColors.royal,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -60,
+              top: -90,
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0x33FFFFFF), width: 14),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Points table and top scorers',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            Positioned(
+              right: 26,
+              bottom: -56,
+              child: Container(
+                width: 110,
+                height: 110,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0x26FFFFFF), width: 10),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+              child: Row(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: TeamLogo(
+                          name: args.name,
+                          logo: args.logo,
+                          size: 56,
+                        ),
+                      ),
+                      Positioned(
+                        right: -4,
+                        top: -6,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: const BoxDecoration(
+                            color: AppColors.amber,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.star_rounded,
+                            color: Colors.white,
+                            size: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          args.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.3,
+                            height: 1.15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Points table and top scorers',
+                          style: TextStyle(
+                            color: Color(0xFFD6E2FB),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (teamCount > 0) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '$teamCount TEAMS',
+                              style: const TextStyle(
+                                color: AppColors.royalDark,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -240,13 +386,15 @@ class _StandingsTable extends StatelessWidget {
       child: Column(
         children: [
           _TableHeaderRow(showNrr: showNrr),
-          for (var i = 0; i < rows.length; i++)
+          for (var i = 0; i < rows.length; i++) ...[
             _StandingRowView(
               row: rows[i],
               showNrr: showNrr,
-              // Top of the table gets the accent treatment.
+              // Top of the table gets the royal treatment.
               highlighted: i == 0,
             ),
+            if (i == 3 && rows.length > 4) const _PlayoffLine(),
+          ],
         ],
       ),
     );
@@ -320,7 +468,7 @@ class _StandingRowView extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: highlighted ? AppColors.accent : AppColors.surfaceLight,
+                color: highlighted ? AppColors.royal : AppColors.surfaceLight,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -328,7 +476,7 @@ class _StandingRowView extends StatelessWidget {
                 '${row.position}',
                 style: TextStyle(
                   color: highlighted
-                      ? const Color(0xFF052E16)
+                      ? AppColors.onAccent
                       : AppColors.textSecondary,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w900,
@@ -396,6 +544,60 @@ class _StandingRowView extends StatelessWidget {
       onTap: () => openTeam(row.team),
       borderRadius: BorderRadius.circular(10),
       child: content,
+    );
+  }
+}
+
+/// Emerald dashed line under 4th place with its caption.
+class _PlayoffLine extends StatelessWidget {
+  const _PlayoffLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          const Expanded(child: _DashedLine()),
+          const SizedBox(width: 10),
+          const Icon(
+            Icons.emoji_events_rounded,
+            color: AppColors.accent,
+            size: 14,
+          ),
+          const SizedBox(width: 5),
+          const Text(
+            'Playoff line (top 4)',
+            style: TextStyle(
+              color: AppColors.accentDark,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(child: _DashedLine()),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashedLine extends StatelessWidget {
+  const _DashedLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = (constraints.maxWidth / 9).floor().clamp(1, 60);
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(width: 5, height: 1.6, color: AppColors.accent),
+          ],
+        );
+      },
     );
   }
 }

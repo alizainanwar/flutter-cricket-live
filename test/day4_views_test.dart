@@ -2,6 +2,7 @@ import 'package:cricket_live/app/data/channel.dart';
 import 'package:cricket_live/app/data/channel_library.dart';
 import 'package:cricket_live/app/data/competition.dart';
 import 'package:cricket_live/app/data/cricket_match.dart';
+import 'package:cricket_live/app/data/reminder_library.dart';
 import 'package:cricket_live/app/data/team_library.dart';
 import 'package:cricket_live/app/modules/competition/competition_controller.dart';
 import 'package:cricket_live/app/modules/competition/competition_view.dart';
@@ -65,6 +66,7 @@ void main() {
     ) async {
       _setSize(tester, size);
       Get.put<TeamLibrary>(TeamLibrary(memory: {})..onInit(), permanent: true);
+      Get.put<ReminderLibrary>(ReminderLibrary(memory: {}), permanent: true);
       final controller =
           TeamController(
               const TeamArgs(TeamInfo(name: 'Pakistan', slug: 'pakistan')),
@@ -76,12 +78,15 @@ void main() {
       addTearDown(Get.reset);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const TeamView()),
+        GetMaterialApp(theme: AppTheme.light, home: const TeamView()),
       );
       await tester.pump();
 
       expect(find.text('Pakistan'), findsWidgets);
       expect(find.text('Upcoming fixtures'), findsOneWidget);
+      // Stat strip from the one finished result (Pakistan won).
+      expect(find.text('WIN RATE'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
       expect(find.text('India'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -130,7 +135,7 @@ void main() {
       addTearDown(Get.reset);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const CompetitionView()),
+        GetMaterialApp(theme: AppTheme.light, home: const CompetitionView()),
       );
       await tester.pump();
 
@@ -158,15 +163,16 @@ void main() {
       );
       Get.put<TeamLibrary>(teams, permanent: true);
       Get.put<ChannelLibrary>(channels, permanent: true);
+      Get.put<ReminderLibrary>(ReminderLibrary(memory: {}), permanent: true);
       addTearDown(Get.reset);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const FavouritesView()),
+        GetMaterialApp(theme: AppTheme.light, home: const FavouritesView()),
       );
       await tester.pump();
 
       expect(find.text('Favourites'), findsOneWidget);
-      expect(find.text('Teams'), findsOneWidget);
+      expect(find.text('Your teams'), findsOneWidget);
       expect(find.text('Pakistan'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -182,7 +188,7 @@ void main() {
     addTearDown(Get.reset);
 
     await tester.pumpWidget(
-      GetMaterialApp(theme: AppTheme.dark, home: const CompetitionView()),
+      GetMaterialApp(theme: AppTheme.light, home: const CompetitionView()),
     );
     await tester.pump();
     expect(find.text('No points table yet'), findsOneWidget);
@@ -197,6 +203,7 @@ void main() {
     _setSize(tester, const Size(390, 844));
     final library = TeamLibrary(memory: {})..onInit();
     Get.put<TeamLibrary>(library, permanent: true);
+    Get.put<ReminderLibrary>(ReminderLibrary(memory: {}), permanent: true);
     final controller =
         TeamController(
             const TeamArgs(TeamInfo(name: 'Pakistan', slug: 'pakistan')),
@@ -208,7 +215,7 @@ void main() {
     addTearDown(Get.reset);
 
     await tester.pumpWidget(
-      GetMaterialApp(theme: AppTheme.dark, home: const TeamView()),
+      GetMaterialApp(theme: AppTheme.light, home: const TeamView()),
     );
     await tester.pump();
 

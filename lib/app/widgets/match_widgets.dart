@@ -52,14 +52,14 @@ class TeamLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: const BoxDecoration(
-        color: AppColors.surfaceLight,
+        color: AppColors.accentSoft,
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
       child: Text(
         _initials,
         style: TextStyle(
-          color: AppColors.accent,
+          color: AppColors.accentDark,
           fontSize: size * 0.34,
           fontWeight: FontWeight.w800,
         ),
@@ -69,9 +69,10 @@ class TeamLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
+        border: Border.all(color: AppColors.cardBorder),
       ),
       padding: EdgeInsets.all(size * 0.14),
       child: Image.network(
@@ -98,13 +99,15 @@ class MatchStatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
+        color: match.isFinished ? AppColors.surfaceLight : AppColors.accentSoft,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: match.isFinished
+              ? AppColors.textSecondary
+              : AppColors.accentDark,
           fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.4,
@@ -123,6 +126,7 @@ class MatchCard extends StatelessWidget {
     required this.onTap,
     this.onTeamTap,
     this.onCompetitionTap,
+    this.footer,
   });
 
   final CricketMatch match;
@@ -136,6 +140,10 @@ class MatchCard extends StatelessWidget {
   /// Tapping the competition line / table icon opens the points
   /// table. Defaults to [openCompetition].
   final void Function(CompetitionArgs args)? onCompetitionTap;
+
+  /// Extra block under the status line — suggested channels for a
+  /// live match, start time + reminder for an upcoming one.
+  final Widget? footer;
 
   void _teamTapped(TeamInfo team) => (onTeamTap ?? openTeam)(team);
 
@@ -241,6 +249,7 @@ class MatchCard extends StatelessWidget {
                         ),
                       ),
               ),
+              if (footer != null) ...[const SizedBox(height: 12), footer!],
               if (match.displayStatusText.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -251,7 +260,7 @@ class MatchCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: match.isLive
-                        ? AppColors.accentDark
+                        ? AppColors.accentSoft
                         : AppColors.surfaceLight,
                     borderRadius: BorderRadius.circular(10),
                   ),

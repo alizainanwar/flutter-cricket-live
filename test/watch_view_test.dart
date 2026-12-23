@@ -1,5 +1,6 @@
 import 'package:cricket_live/app/data/channel.dart';
 import 'package:cricket_live/app/data/channel_library.dart';
+import 'package:cricket_live/app/data/reminder_library.dart';
 import 'package:cricket_live/app/data/team_library.dart';
 import 'package:cricket_live/app/modules/home/home_controller.dart';
 import 'package:cricket_live/app/modules/matches/matches_controller.dart';
@@ -43,6 +44,7 @@ Future<({WatchController watch, ChannelLibrary library})> pumpHome(
 
   final library = Get.put<ChannelLibrary>(ChannelLibrary(memory: {}));
   Get.put<TeamLibrary>(TeamLibrary(memory: {}), permanent: true);
+  Get.put<ReminderLibrary>(ReminderLibrary(memory: {}), permanent: true);
   final watch = WatchController(autoLoad: false, library: library)
     ..channels.value = [..._channels]
     ..isLoading.value = false;
@@ -54,7 +56,7 @@ Future<({WatchController watch, ChannelLibrary library})> pumpHome(
   addTearDown(Get.reset);
 
   await tester.pumpWidget(
-    GetMaterialApp(theme: AppTheme.dark, home: const HomeView()),
+    GetMaterialApp(theme: AppTheme.light, home: const HomeView()),
   );
   await tester.pump();
   return (watch: watch, library: library);
@@ -145,7 +147,7 @@ void main() {
 
     await tester.tap(find.text('Favourites'));
     await tester.pump();
-    expect(find.text('Starred 1 channel'), findsOneWidget);
+    expect(find.text('1 channel saved'), findsOneWidget);
     expect(find.text('Willow Cricket'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
